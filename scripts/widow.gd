@@ -55,6 +55,10 @@ func hear(p: Vector3, loud: float, kind: String) -> void:
 ## Una campana ha sonado: un tramo.
 func strike() -> void:
 	if not active or gliding or state == HUNT: return
+	# Si la dejas muy atrás reaparece cerca de tu objetivo, siempre lejos de ti. Ese es su tramo.
+	if G.night >= 5 and dist() > 45:
+		var q = _patrol()
+		if q != null and q.distance_to(G.player.position) > 30: global_position = q; noise_pos = null; state = LISTEN; return
 	var goal = noise_pos
 	if goal == null and G.rule() == "norefuge": goal = _patrol()
 	if goal == null: state = LISTEN; return
