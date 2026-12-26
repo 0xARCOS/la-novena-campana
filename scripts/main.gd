@@ -170,10 +170,15 @@ func interact() -> void:
 func start_tune(i: int, sil: bool) -> void:
 	var b: Dictionary = G.world.bells[i]; var P: Player = G.player; P.frozen = true; P.look_at_t = b.pos; tune_id = i; var easy: bool = G.night == 1 and i == 0; var c := G.corr()
 	var tol: float = [.13,.095,.075][G.cfg.diff]; Sfx.p3("bell", b.pos, -8, b.pitch)
-	G.hud.tune_start({"id":i,"pos":b.pos,"pitch":b.pitch,"sil":sil,"easy":easy,"dark":G.rule() == "dark","tol":.17 if easy else tol,"amp":.1 if easy else lerpf(.16,.27,c),"spd":lerpf(.7,1.35,c),"need":6.0 if easy else lerpf(8.5,11.5,c)})
-func tuned(i: int, ok: bool) -> void:
+	G.hud.tune_start({"id":i,"pos":b.pos,"pitch":b.pitch,"sil":sil,"easy":easy,"dark":G.rule() == "dark","tol":.17 if easy else tol,"amp":.1 if easy else lerpf(.16,.27,c),"spd":lerpf(.7,1.35,c),"need":6.0 if easy else lerpf(8.5,11.5,c),"p0":float(G.partial.get(str(i),0.0))})
+## Desde la noche 4 se puede soltar una campana a medias: conserva parte de lo afinado.
+const KEEP := .6
+func can_drop() -> bool: return G.night >= 4 and G.hud.tuning != null and G.hud.tuning.t > .6
+func tuned(i: int, ok: bool, p := 0.0) -> void:
 	var P: Player = G.player; P.frozen = false; P.look_at_t = null; grace_busy = 3.0; G.widow.grace = maxf(G.widow.grace, 3.0)
-	if not ok: return
+	if not ok:
+		var kept := maxf(float(G.partial.get(str(i),0.0)), p*KEEP); G.partial[str(i)] = kept; G.save_game(); G.hud.objective(Tx.t("kept") % int(round(kept*100)), 4); return
+	G.partial.erase(str(i))
 	if G.night == 9 and i in [3,2,6]:
 		G.done.append(20); G.silenced = i; Sfx.p2("fall", 0); G.hud.say("silence_done"); G.hud.black = .7
 	else: G.done.append(i); Sfx.p2("perfect", 0, G.world.bells[i].pitch if G.world.bells[i].pitch > .7 else 1.0); G.vib(200,.9)

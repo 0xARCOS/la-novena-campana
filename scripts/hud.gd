@@ -10,7 +10,7 @@ func _ready() -> void:
 	font = load("res://assets/font/alegreya-sans-latin-700-normal.woff2"); title_f = load("res://assets/font/pirata-one-latin-400-normal.woff2")
 func pause_r() -> Rect2: return Rect2(size.x/2 - 46, 0, 92, 78)
 func bpos(n: String) -> Vector2:
-	var p: Vector2 = {"act":Vector2(size.x-128,size.y-128),"crouch":Vector2(size.x-306,size.y-92),"lamp":Vector2(size.x-92,size.y-306)}[n]
+	var p: Vector2 = {"act":Vector2(size.x-128,size.y-128),"crouch":Vector2(size.x-306,size.y-92),"lamp":Vector2(size.x-92,size.y-306),"drop":Vector2(128,size.y-140)}[n]
 	if G.cfg.lefty: p.x = size.x - p.x
 	return p
 func blocked() -> bool: return modal != null or G.main.stopped
@@ -19,7 +19,9 @@ func _input(e: InputEvent) -> void:
 		held[e.physical_keycode] = e.pressed
 		if e.pressed and not blocked():
 			match e.physical_keycode:
-				KEY_E: _act()
+				KEY_E:
+					if tuning != null: _drop()
+					else: _act()
 				KEY_C: G.player.crouch = not G.player.crouch
 				KEY_F: _lamp()
 				KEY_ESCAPE: G.main.pause()
@@ -29,6 +31,7 @@ func _input(e: InputEvent) -> void:
 			if pause_r().has_point(e.position): G.main.pause(); return
 			if G.main.stopped: return
 			if tuning != null:
+				if G.main.can_drop() and e.position.distance_to(bpos("drop")) < 80: _drop(); return
 				if tuning.o.dark and e.position.distance_to(bpos("lamp")) < 84: _lamp(); return
 				if tt < 0: tt = e.index; tuning.fy = e.position.y; tuning.fv = tuning.v
 				return
@@ -51,6 +54,8 @@ func _input(e: InputEvent) -> void:
 func _lamp() -> void: G.player.lamp = not G.player.lamp; Sfx.p2("ui",-8,.8); G.vib(12,.3)
 func _act() -> void:
 	if act != "" and tuning == null: G.vib(18,.4); G.main.interact()
+func _drop() -> void:
+	if G.main.can_drop(): Sfx.p2("ui",-8,.7); G.vib(18,.4); tune_end(false)
 func take_look() -> Vector2: var l := look; look = Vector2.ZERO; return l
 func reset_touch() -> void: tm = -1; tl = -1; tt = -1; move = Vector2.ZERO; look = Vector2.ZERO
 func caption(k: String, pos, extra := "") -> void:
@@ -64,7 +69,8 @@ func say(k: String, t := 5.5) -> void: line = Tx.t(k); line_t = t
 func objective(s: String, t := 7.0) -> void: obj = s; obj_t = t
 # ---------- afinar ----------
 func tune_start(o: Dictionary) -> void:
-	tuning = {"v":.12 if not o.sil else .9,"t":0.0,"p":0.0,"fy":0.0,"fv":0.0,"bad":0.0,"o":o,"tg":.5,"ok":false,"hand":randf_range(.4,.7),"e":1.0,"touched":false}; reset_touch()
+	var p0: float = o.get("p0",0.0)
+	tuning = {"v":.12 if not o.sil else lerpf(.9,.14,p0),"t":0.0,"p":p0,"fy":0.0,"fv":0.0,"bad":0.0,"o":o,"tg":.5,"ok":false,"hand":randf_range(.4,.7),"e":1.0,"touched":false}; reset_touch()
 func tune_step(d: float) -> void:
 	var u = tuning; var o: Dictionary = u.o; u.t += d
 	var a: float = o.amp; u.tg = .52 + a*sin(u.t*.55*o.spd + 1) + a*.45*sin(u.t*1.27*o.spd)
@@ -88,9 +94,9 @@ func tune_step(d: float) -> void:
 	if u.p >= 1: tune_end(true)
 var shake_n := 0.0
 func tune_end(ok: bool) -> void:
-	var o: Dictionary = tuning.o; tuning = null; Sfx.loop("tune",0); Sfx.loop("tune2",0); post.set_shader_parameter("distort",0.0); reset_touch()
+	var o: Dictionary = tuning.o; var p: float = tuning.p; tuning = null; Sfx.loop("tune",0); Sfx.loop("tune2",0); post.set_shader_parameter("distort",0.0); reset_touch()
 	if ok and not o.sil: perfect = 1.6
-	G.main.tuned(o.id, ok)
+	G.main.tuned(o.id, ok, p)
 # ---------- bucle ----------
 func _process(d: float) -> void:
 	var paused := get_tree().paused
@@ -160,6 +166,10 @@ func _draw_tune() -> void:
 		var pts := PackedVector2Array(); var fr: float = 7.0 if w == 0 else 7.0 * pow(2, u.e*1.6)
 		for i in 60: var x := i/59.0; pts.append(c + Vector2((x-.5)*R*1.55, sin(x*fr*2.2+t*9)*34*sin(PI*x) + (0 if w == 0 else -u.e*260)))
 		draw_polyline(pts, Color(W,.9) if w == 0 else col, 5, true)
+	if G.main.can_drop():
+		var q := bpos("drop"); _circle(q, 58, Color(.02,.02,.025,.72), .8, 7)
+		for s in [-1,1]: draw_line(q+Vector2(-18*s,-18), q+Vector2(18*s,18), Color(W,.85), 7, true)
+		var fs := int(24*G.cfg.text); draw_string_outline(font, q+Vector2(-90,88), Tx.t("drop"), HORIZONTAL_ALIGNMENT_CENTER, 180, fs, 8, Color(0,0,0,.8)); draw_string(font, q+Vector2(-90,88), Tx.t("drop"), HORIZONTAL_ALIGNMENT_CENTER, 180, fs, W)
 	var k: String = "hold" if not u.o.sil else "hold_sil"
 	if u.o.dark and G.player.lamp:
 		_txt(font, Tx.t("hold_dark"), size.y-40, 27, W); var p := bpos("lamp"); _circle(p, 62, W, 1, 5); draw_rect(Rect2(p+Vector2(-13,-14),Vector2(26,34)), Color.BLACK, false, 5); draw_circle(p+Vector2(0,4), 6, Color(.85,.5,.1))

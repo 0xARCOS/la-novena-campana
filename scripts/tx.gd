@@ -6,6 +6,7 @@ const T := {
 "move":["Pulgar izquierdo: caminar. Pulgar derecho: mirar.","Left thumb: walk. Right thumb: look."],
 "move_l":["Pulgar derecho: caminar. Pulgar izquierdo: mirar.","Right thumb: walk. Left thumb: look."],
 "hold":["Mantén el dedo y desliza hasta que las dos notas sean una.","Hold and slide until the two notes become one."],
+"drop":["Soltar","Let go"],"kept":["Soltada. Conserva el %d %%.","Let go. It keeps %d %%."],
 "hold_dark":["La luz la atrae. Apaga la linterna para afinar.","Light draws her. Put out the lantern to tune."],
 "hold_sil":["Tira hacia abajo hasta que deje de sonar. Para siempre.","Pull it down until it stops ringing. For good."],
 "b0":["la campana de Casa","the House bell"],"b1":["la campana del Rocío, en el Jardín","the Dew bell, in the Garden"],"b2":["la campana de la Raíz, en el Jardín","the Root bell, in the Garden"],"b3":["la campana de la Cometa, en el Mercado","the Kite bell, in the Market"],"b4":["la campana de la Moneda, en el Mercado","the Coin bell, in the Market"],"b5":["la campana del Susurro, en la Biblioteca","the Whisper bell, in the Library"],"b6":["la campana del Umbral, en el Barrio","the Threshold bell, in the Windows"],"b7":["la campana de la Cuna, en el Barrio","the Cradle bell, in the Windows"],"b8":["la campana del Abismo, bajo la ciudad","the Abyss bell, under the city"],"b9":["la décima campana","the tenth bell"],

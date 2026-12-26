@@ -12,6 +12,7 @@ func _ready() -> void:
 		get_tree().quit(); return
 	if "--touch" in args: touch_test(); return
 	if "--hunt" in args: hunt_test(); return
+	if "--drop" in args: drop_test(); return
 	if "--shot" in args: shots(); return
 	for a in args:
 		if a.begins_with("--end="): want_end = a.substr(6)
@@ -120,6 +121,28 @@ func hunt_test() -> void:
 			while G.main.dying: await get_tree().process_frame
 	get_tree().quit()
 
+## Soltar una campana a medias con el dedo y con la tecla E.
+func drop_test() -> void:
+	set_process(false); var bad := 0
+	for c in [[3,false],[4,false],[4,true]]:
+		G.new_night(c[0]); G.main.start_night(false); await _w(5); var b: int = G.NIGHTS[c[0]].bells[0]; G.player.place(G.world.bells[b].stand); G.main.start_tune(b, false)
+		while G.hud.tuning.p < .5: await _w(1)
+		var p: float = G.hud.tuning.p; await _press_drop(c[1]); var out: bool = G.hud.tuning == null; var ok: bool
+		if c[0] < 4: ok = not out and G.partial.is_empty()
+		else:
+			var k := float(G.partial.get(str(b),0.0)); ok = out and not b in G.done and not G.player.frozen and k > p*.55 and k < p*.68
+			G.main.start_tune(b, false); ok = ok and is_equal_approx(G.hud.tuning.p, k); await _w(30); await _press_drop(c[1]); ok = ok and G.partial[str(b)] >= k
+			G.main.start_tune(b, false)
+			while G.hud.tuning != null: await _w(1)
+			ok = ok and b in G.done and G.partial.is_empty()
+		print("SOLTAR noche %d %s: %s" % [c[0], "tecla E" if c[1] else "dedo", "bien" if ok else "MAL"]); bad += int(not ok)
+	get_tree().quit(bad)
+func _press_drop(key: bool) -> void:
+	if key:
+		for on in [true,false]: var e := InputEventKey.new(); e.physical_keycode = KEY_E; e.pressed = on; Input.parse_input_event(e); await _w(2)
+	else:
+		for on in [true,false]:   # en headless la ventana es diminuta: coordenadas del HUD, no de pantalla
+			var e := InputEventScreenTouch.new(); e.index = 0; e.position = G.hud.bpos("drop"); e.pressed = on; get_viewport().push_input(e, true); await _w(2)
 func _t(i: int, p: Vector2, on: bool) -> void:
 	var e := InputEventScreenTouch.new(); e.index = i; e.position = p; e.pressed = on; Input.parse_input_event(e)
 func _dg(i: int, a: Vector2, b: Vector2) -> void: var e := InputEventScreenDrag.new(); e.index = i; e.position = b; e.relative = b - a; Input.parse_input_event(e)

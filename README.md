@@ -4,7 +4,7 @@ Terror móvil en primera persona. Godot 4.5.1, renderer Mobile, offline, ES/EN.
 
 ## Abrir y ejecutar
 1. Abre `project.godot` con Godot 4.5.1 y pulsa F5.
-2. En PC: WASD, Mayús correr, C agacharse, F linterna, E interactuar, arrastrar con el ratón a la derecha para mirar, Esc pausa. Al afinar: W y S.
+2. En PC: WASD, Mayús correr, C agacharse, F linterna, E interactuar (y soltar la campana al afinar, desde la noche 4), arrastrar con el ratón a la derecha para mirar, Esc pausa. Al afinar: W y S.
 3. Android: Proyecto > Exportar > Android. `tools/firma/pruebas.keystore` (alias `pruebas`, clave `vesperia`) es SOLO para pruebas. Para Google Play crea tu propia clave, no la subas al repo y exporta en AAB.
 
 ## Dónde está cada cosa
@@ -23,6 +23,7 @@ Terror móvil en primera persona. Godot 4.5.1, renderer Mobile, offline, ES/EN.
 ## Pruebas automáticas
     godot --headless --fixed-fps 30 -- --bot --policy=smart --diff=1 --end=tune   # juega las 9 noches
     godot --headless --fixed-fps 30 -- --bot --hunt                              # huida en cada zona
+    godot --headless --fixed-fps 30 -- --bot --drop                              # soltar una campana a medias
 Políticas: `smart`, `run`, `naive`. Dificultad: 0 a 2. Finales: `tune`, `break`, `rev`.
 
 ## Pendiente respecto al plano
