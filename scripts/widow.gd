@@ -80,11 +80,12 @@ func _patrol():
 	var tp = G.main.target_pos()
 	if tp == null: return null
 	var way: PackedVector3Array = G.world.path(G.player.position, tp); var pick = null; var bd := 1e9
+	var off := 7.0 if G.rule() == "norefuge" and G.cfg.diff == 2 else 11.0   # noche 8 en difícil: más cerca, pero sin verte a oscuras (6,5 m)
 	for i in G.world.graph.get_point_ids():
 		if G.world.graph.is_point_disabled(i): continue
 		var q: Vector3 = G.world.graph.get_point_position(i); var sc := q.distance_to(tp)
 		if sc < 8: continue
-		for x in way: if x.distance_to(q) < 11: sc += 60; break
+		for x in way: if x.distance_to(q) < off: sc += 60; break
 		if sc < bd: bd = sc; pick = q
 	return pick
 func glide(p: Vector3) -> void:
