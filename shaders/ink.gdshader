@@ -33,5 +33,6 @@ void fragment(){
  c+=mix(g_moonc*0.25,vec3(1.0,0.04,0.03),g_corr)*smoothstep(0.35,0.5,fr)*rim;
  bool em=kind>0.5&&kind!=4.0;
  vec3 fc=fogmix(c,wp,CAMERA_POSITION_WORLD,TIME);
+ float w=wave(wp); fc+=COLD*w*(base*2.4*(0.45+0.55*max(n.y,0.0))+0.07);
  ALBEDO=em?mix(c,fc,0.6):fc;
 }

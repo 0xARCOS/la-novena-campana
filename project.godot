@@ -89,6 +89,22 @@ g_shadc={
 "type": "vec3",
 "value": Vector3(0.12, 0.25, 0.3)
 }
+g_bell={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+g_bellt={
+"type": "float",
+"value": 0.0
+}
+g_bellv={
+"type": "float",
+"value": 38.0
+}
+g_bella={
+"type": "float",
+"value": 0.0
+}
 g_noise={
 "type": "sampler2D",
 "value": "res://assets/img/noise.png"

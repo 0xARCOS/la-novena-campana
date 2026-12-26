@@ -52,7 +52,7 @@ func start_night(resume_it: bool) -> void:
 	for h in w.hides: h.uses = 0
 	dying = false; free_view = false; get_tree().paused = false; G.hud.close(); G.hud.red = 0; G.hud.tuning = null; G.player.visible = true
 	Sfx.loop("tune",0); Sfx.loop("tune2",0)
-	palette(G.corr()); RenderingServer.global_shader_parameter_set("g_home", 0.0 if n >= 8 else 1.0); w.sky.mesh.material.set_shader_parameter("dawn", 0.0)
+	wave_t = 9; RenderingServer.global_shader_parameter_set("g_bella", 0.0); palette(G.corr()); RenderingServer.global_shader_parameter_set("g_home", 0.0 if n >= 8 else 1.0); w.sky.mesh.material.set_shader_parameter("dawn", 0.0)
 	under_open = n in [4,7,9]; w.set_open(6, n >= 4)
 	for i in [7,8,9]: w.set_open(i, under_open)
 	w.bruna.visible = n != 8; w.bruna.position = w.bruna_bell if n == 1 and not resume_it else (Vector3(-.4,0,-5.6) if n != 9 else Vector3(1.5,0,3.0)); w.bruna.rotation.y = -.6 if n == 1 and not resume_it else .2
@@ -76,6 +76,7 @@ func _process(d: float) -> void:
 	if stopped and seawarp != 0: fh = -34 + seawarp
 	else: fh = minf(fh, cy - 1.2 + 3.0*maxf(0, t_fog - .85))
 	RenderingServer.global_shader_parameter_set("g_fogh", fh); w.sea.global_position = Vector3(P.position.x, minf(fh - 3.0, cy - 4.0), P.position.z)
+	if wave_t < 3.4: wave_t += d; RenderingServer.global_shader_parameter_set("g_bellt", wave_t); RenderingServer.global_shader_parameter_set("g_bella", (1.0 if G.cfg.flash else .35) * (1.0 - smoothstep(1.7, 3.3, wave_t)))
 	win = move_toward(win, win_t, d*8); RenderingServer.global_shader_parameter_set("g_win", win)
 	var hunt: bool = G.widow.state == Widow.HUNT and G.widow.active and not stopped; Sfx.chase = move_toward(Sfx.chase, 1.0 if hunt else 0.0, d*(1.6 if hunt else .8))
 	var soft: bool = G.cfg.scare > 0; var cv := smoothstep(.55,1,Sfx.chase)*.7; Sfx.loop("chase", 0.0 if soft else cv); Sfx.loop("chase_soft", cv*.6 if soft else 0.0)
@@ -99,7 +100,10 @@ func _process(d: float) -> void:
 	if inh and not home_in and current() is String and current() == "home": G.director.refuge()
 	home_in = inh; _red_door(d); _swap(P); _auto(d)
 	if G.night == 4 and not 9 in G.done and current() is int and current() == 9 and P.zone == "under": G.done.append(9); G.hud.say("tenth_seen", 5); Sfx.p3("bell_deep", w.bells[9].pos, 4, .5, "cap_bell"); w.bells[9].swing = .12; G.director.show_far(0,7); later(6, func(): G.hud.objective(obj_text()))
-var flo := 1.0; var ndeaths := 0
+var flo := 1.0; var ndeaths := 0; var wave_t := 9.0
+## Anillo de luz fría desde la campana que suena: avisa de que Ella va a moverse. Sin parpadeos, llega atenuado.
+## La velocidad se ajusta para alcanzarte en .8 s como mucho: Ella se mueve a los 1,1 s.
+func ring(p: Vector3) -> void: wave_t = 0; RenderingServer.global_shader_parameter_set("g_bell", p); RenderingServer.global_shader_parameter_set("g_bellv", clampf(p.distance_to(G.player.position) / .8, 24, 160))
 func toll() -> void:
 	var w: World = G.world; var c = current(); var id := -1
 	if c is int: id = c
@@ -108,10 +112,10 @@ func toll() -> void:
 	var rev: bool = G.rule() == "rev" and id == 3 or id == 9
 	if id < 0:
 		var o := G.done.filter(func(x): return x < 9 and x != G.silenced); if o.is_empty(): o = [0]
-		var q: int = o.pick_random(); Sfx.p3("bell", w.bells[q].pos, -6, w.bells[q].pitch); w.bells[q].swing = .3
+		var q: int = o.pick_random(); Sfx.p3("bell", w.bells[q].pos, -6, w.bells[q].pitch); w.bells[q].swing = .3; id = q
 	elif rev: Sfx.p3("bell_rev", w.bells[id].pos, 6, w.bells[id].pitch*.94, "cap_bellrev"); later(3.1, func(): w.bells[id].swing = .45)
 	else: Sfx.p3("bell", w.bells[id].pos, 6, w.bells[id].pitch*[.92,1.07].pick_random(), "cap_bell"); w.bells[id].swing = .45
-	later(1.1, func(): G.widow.strike()); later(2.9, func(): if not stopped: G.kid.toll())
+	ring(w.bells[id].pos); later(1.1, func(): G.widow.strike()); later(2.9, func(): if not stopped: G.kid.toll())
 func _red_door(d: float) -> void:
 	if G.night < 4: return
 	var r: MeshInstance3D = G.world.reddoor; var P: Player = G.player
