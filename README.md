@@ -12,12 +12,14 @@ Terror móvil en primera persona. Godot 4.5.1, renderer Mobile, offline, ES/EN.
 |---|---|
 | `scripts/g.gd` | Las 9 noches (campanas, regla, niebla), ajustes y guardado |
 | `scripts/widow.gd` | La Viuda: estados, tramos por campanada, reglas de justicia |
+| `scripts/widow_body.gd` | Su cuerpo: malla, telas, gestos y mirada (sin reglas) |
 | `scripts/director.gd` | Tensión y las seis familias de sustos |
 | `scripts/world.gd`, `kit.gd` | La ciudad, construida por código |
 | `scripts/hud.gd` | Controles táctiles, afinación, menús |
 | `scripts/main.gd` | Flujo de la noche, campanadas, muerte y finales |
 | `scripts/tx.gd` | Todos los textos en español e inglés |
 | `tools/synth.py` | Regenera todos los sonidos |
+| `tools/bake_widow.gd` | Extrae esqueleto y animaciones del paquete original a `assets/anim` |
 | `shaders/` | Tinta, contorno, cielo, mar de nubes, sal y postproceso |
 
 ## Pruebas automáticas

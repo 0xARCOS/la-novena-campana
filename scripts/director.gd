@@ -2,9 +2,9 @@ class_name Director extends Node3D
 ## Director de sustos: mide la tensión y decide cuándo gastarla. Seis familias, nunca dos iguales seguidas.
 var tension := 25.0; var dim := 0.0; var dim_t := 0.0; var peak := 0.0
 var next_feint := 25.0; var next_scare := 60.0; var last_fam := ""; var places := []; var minor := 0; var big_done := false; var big_wait := -1.0
-var ph: Node3D; var ph_t := 0.0; var ph_seen := 0.0; var facing := 0.0; var shake := 0.0; var hand: Node3D; var claws: Node3D; var cat: Node3D; var hand_t := 0.0; var refuge_done := false; var log_ := []
+var ph: WidowBody; var ph_t := 0.0; var ph_seen := 0.0; var facing := 0.0; var shake := 0.0; var hand: Node3D; var claws: Node3D; var cat: Node3D; var hand_t := 0.0; var refuge_done := false; var log_ := []
 func _ready() -> void:
-	ph = Widow.model(); add_child(ph); ph.visible = false
+	ph = WidowBody.new(); add_child(ph); ph.visible = false
 	var S := Color(.8,.8,.82); var k := Kit.new()
 	k.beam(Vector3(.05,-.02,.3), Vector3(.35,.25,1.0), .1, Color(.05,.05,.06)); k.box(Vector3.ZERO, Vector3(.12,.05,.2), S)
 	for f in 5: var o := Vector3((f-2)*.028,0,-.1); var kn := o + Vector3((f-2)*.03,.035,-.17); k.beam(o, kn, .026, S); k.beam(kn, kn + Vector3((f-2)*.018,-.06,-.17), .02, S)
@@ -28,7 +28,7 @@ func can() -> bool: return not G.main.busy() and not G.main.stopped and G.widow.
 func _process(d: float) -> void:
 	if facing > 0:
 		facing -= d; _pose(); G.hud.red = 1.0 if G.cfg.flash or fmod(facing, .3) > 0 else .4
-		if facing <= 0: ph.visible = false; G.hud.red = 0.0; G.player.frozen = false
+		if facing <= 0: ph.visible = false; G.widow.visible = G.widow.active; G.hud.red = 0.0; G.player.frozen = false
 	shake = move_toward(shake, 0, d*1.6); G.player.cam.h_offset = randf_range(-1,1)*shake*.03; G.player.cam.v_offset = randf_range(-1,1)*shake*.03
 	hand_t -= d; hand.visible = hand_t > 0
 	if hand.visible: hand.global_transform = G.player.cam.global_transform * Transform3D(Basis.from_euler(Vector3(.55,.5,.1)), Vector3(.34,.08 - .12*smoothstep(.35,0,hand_t),-.74))
@@ -80,7 +80,7 @@ func _scare() -> void:
 		"sonoro":
 			Sfx.hush(2.0); G.main.later(1.2, func(): Sfx.p3("ivo", _side(180,1.1) + Vector3(0,1.6,0), 1 if intensity() == 0 else -5, 1.0, "cap_ivo"); G.vib(70,.7); dim_t = .7; G.main.later(5.0, func(): dim_t = 0.0))
 func show_far(deg: float, r: float) -> void:
-	ph.visible = true; claws.visible = false; ph_t = 6; ph_seen = 0; ph.global_position = _side(deg, r); ph.look_at(ph.global_position*2 - Vector3(G.player.position.x, ph.global_position.y, G.player.position.z)); ph.scale = Vector3.ONE
+	ph.visible = true; ph.still("idle", 1.0); ph.pose.jaw = 0; claws.visible = false; ph_t = 6; ph_seen = 0; ph.global_position = _side(deg, r); ph.look_at(ph.global_position*2 - Vector3(G.player.position.x, ph.global_position.y, G.player.position.z)); ph.scale = Vector3.ONE
 func jolt(a: float) -> void:
 	shake = a * (1.0 if intensity() == 0 else .3); G.vib(int(140*a), a)
 ## Mientras afinas: máxima vulnerabilidad.
@@ -104,7 +104,8 @@ func _big_tick(d: float) -> void:
 			face(.85); G.player.flicker = 2.5
 			if G.widow.active: G.widow.hear(G.player.position, 1, "scare")
 func face(dur: float) -> void:
-	facing = dur; ph.visible = true; G.player.frozen = true; ph.scale = Vector3.ONE; _pose(); Sfx.p2("big" if intensity() == 0 else "big_soft", -1 if intensity() == 0 else 0); jolt(1.0)
+	facing = dur; G.widow.visible = false; ph.visible = true;   # nunca dos Viudas a la vez
+	ph.still("idle", 1.0); ph.pose.jaw = 1; G.player.frozen = true; ph.scale = Vector3.ONE; _pose(); Sfx.p2("big" if intensity() == 0 else "big_soft", -1 if intensity() == 0 else 0); jolt(1.0)
 func _pose() -> void:
 	var c: Camera3D = G.player.cam; var t := smoothstep(.85,.6,facing); var f := -c.global_basis.z; f.y = 0; f = f.normalized()
 	claws.visible = true; ph.rotation = Vector3(0, atan2(-f.x,-f.z), 0); ph.rotate_object_local(Vector3.BACK, .13*sin(facing*40)*t + .17)

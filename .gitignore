@@ -3,3 +3,5 @@ android/
 *.apk
 *.idsig
 build/
+# Paquete original de animaciones (974 MB, licencia: no publicar). Se procesa con tools/bake_widow.gd
+dark-fantasy-witch-free-witch/

@@ -189,7 +189,7 @@ func die(cause: String) -> void:
 	dying = true; G.deaths += 1; ndeaths += 1; var z: String = G.player.zone; var zd: Dictionary = G.widow.zdeaths; zd[z] = zd.get(z,0) + 1; G.stat("death_" + z); if G.hud.tuning != null: G.hud.tuning = null; Sfx.loop("tune",0); Sfx.loop("tune2",0)
 	Sfx.chase = 0; G.player.hidden = null; Sfx.hush(1.4); await get_tree().create_timer(.35, false).timeout
 	if G.cfg.scare < 2: G.director.face(.95)
-	await get_tree().create_timer(.95, false).timeout; G.hud.black_t = 1; await get_tree().create_timer(.7, false).timeout
+	await get_tree().create_timer(.95, false).timeout; G.hud.black_t = 1; G.hud.black = 1.0 if G.cfg.scare < 2 else G.hud.black; await get_tree().create_timer(.7, false).timeout
 	var u := G.elapsed; G.elapsed = minf(u, G.NIGHTS[G.night].T*maxf(.35, .75 - .1*ndeaths)); G.player.frozen = false; G.player.look_at_t = null; G.player.place(Vector3(0,0,1.0 if G.night >= 8 else -1.6), PI); G.player.crouch = false
 	G.widow.mercy = clampi(ndeaths - 2, 0, 4); G.widow.start_night(); G.widow.grace = 9; G.widow.skip = zd[z] >= 3; G.director.start_night(true); fogsaid = false; dying = false; G.hud.black_t = 0; G.hud.say(cause, 6); later(5, func(): G.hud.objective(obj_text(), 5)); G.save_game()
 func finish_night() -> void:
@@ -209,7 +209,7 @@ func _notification(w: int) -> void:
 	elif w == NOTIFICATION_WM_CLOSE_REQUEST: G.save_game()
 # ---------- finales ----------
 func choice() -> void:
-	stopped = true; G.widow.active = true; var c: Vector3 = World.Z.under; G.widow.global_position = c; G.widow.visible = true; G.player.look_at_t = c + Vector3(0,2.3,0); G.player.frozen = true
+	stopped = true; G.widow.active = true; var c: Vector3 = World.Z.under; G.widow.global_position = c; G.widow.visible = true; var fv: Vector3 = G.player.position - c; G.widow.body.rotation.y = atan2(fv.x, fv.z); G.player.look_at_t = c + Vector3(0,2.3,0); G.player.frozen = true
 	G.hud.card("", Tx.t("c_ask"), [[Tx.t("c_tune"), func(): ending("tune")], [Tx.t("c_break"), func(): ending("break")], [Tx.t("c_rev"), func(): ending("rev"), true]], "", false)
 	(G.hud.modal.get_child(0) as ColorRect).color = Color(0,0,0,.25)
 	if G.bot: await get_tree().create_timer(.3).timeout; ending(dev.want_end if dev else "tune")
