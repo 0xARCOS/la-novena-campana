@@ -55,10 +55,12 @@ func hear(p: Vector3, loud: float, kind: String) -> void:
 ## Una campana ha sonado: un tramo.
 func strike() -> void:
 	if not active or gliding or state == HUNT: return
-	if noise_pos == null: state = LISTEN; return
+	var goal = noise_pos
+	if goal == null and G.rule() == "norefuge": goal = _patrol()
+	if goal == null: state = LISTEN; return
 	if skip: skip = false; return
 	state = APPROACH
-	var step: float = [5.5, 8.5, 11.0][G.cfg.diff] * pow(.82, mercy); var pt: PackedVector3Array = G.world.path(global_position, noise_pos, true); var p := global_position; var left := step
+	var step: float = [5.5, 8.5, 11.0][G.cfg.diff] * pow(.82, mercy); var pt: PackedVector3Array = G.world.path(global_position, goal, true); var p := global_position; var left := step
 	for q in pt:
 		var dd := p.distance_to(q)
 		if dd >= left: p = p.move_toward(q, left); left = 0; break
@@ -67,8 +69,20 @@ func strike() -> void:
 	var mind := 9.0 if mode == 1 else (5.0 if G.main.busy() else 3.4)
 	var v: Vector3 = p - G.player.position
 	if v.length() < mind: p = global_position if global_position.distance_to(G.player.position) < mind + .5 else G.player.position + (global_position - G.player.position).normalized() * mind; p.y = G.world.resolve(p, G.player.position.y)[0].y if absf(p.y-G.player.position.y) < 2 else p.y
-	if noise_pos.distance_to(p) < 1.5: noise_pos = null
+	if noise_pos != null and noise_pos.distance_to(p) < 1.5: noise_pos = null
 	glide(p)
+## Punto cercano a tu objetivo, en cualquier zona. Evita tu camino siempre que haya otro sitio.
+func _patrol():
+	var tp = G.main.target_pos()
+	if tp == null: return null
+	var way: PackedVector3Array = G.world.path(G.player.position, tp); var pick = null; var bd := 1e9
+	for i in G.world.graph.get_point_ids():
+		if G.world.graph.is_point_disabled(i): continue
+		var q: Vector3 = G.world.graph.get_point_position(i); var sc := q.distance_to(tp)
+		if sc < 8: continue
+		for x in way: if x.distance_to(q) < 11: sc += 60; break
+		if sc < bd: bd = sc; pick = q
+	return pick
 func glide(p: Vector3) -> void:
 	gliding = true; var dd := global_position.distance_to(p)
 	Sfx.p3("cloth", global_position + Vector3.UP, 0, randf_range(.8,1), "cap_cloth" if dist() < 16 else "")
