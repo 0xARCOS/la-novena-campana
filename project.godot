@@ -89,3 +89,7 @@ g_shadc={
 "type": "vec3",
 "value": Vector3(0.12, 0.25, 0.3)
 }
+g_noise={
+"type": "sampler2D",
+"value": "res://assets/img/noise.png"
+}

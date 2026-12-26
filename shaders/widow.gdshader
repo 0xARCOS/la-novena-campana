@@ -13,7 +13,7 @@ void fragment(){
  vec3 base=pow(COLOR.rgb,vec3(2.2)); float kind=UV.x;
  vec3 n=normalize(wn)*(FRONT_FACING?1.0:-1.0); if(!FRONT_FACING) base*=0.35; vec3 V=normalize(CAMERA_POSITION_WORLD-wp);
  vec3 a=abs(n); vec2 q=vec2(atan(rp.x,rp.z)*0.9,rp.y);
- float pat=vn(q*vec2(3.4,1.5))*0.65+vn(q*vec2(14.0,4.0))*0.35;
+ float pat=vn0(q*vec2(3.4,1.5))*0.65+vn0(q*vec2(14.0,4.0))*0.35;
  base*=mix(0.62,1.18,smoothstep(0.38,0.56,pat));
  float ndl=dot(n,normalize(vec3(0.35,0.62,-0.7)));
  float lit=smoothstep(0.0,0.05,ndl+(pat-0.5)*0.25);
