@@ -1,6 +1,7 @@
 class_name Player extends Node3D
 ## Ivo. Primera persona, sin físicas: World.resolve() decide dónde se puede pisar.
 const WALK := 2.8; const RUN := 5.2; const CROUCH := 1.6
+const STEP_HEAR := 14.0   # desde la noche 4, a esta distancia la Viuda oye tus pasos si andas de pie
 var cam := Camera3D.new(); var yaw := 0.0; var pitch := 0.0; var crouch := false; var lamp := true
 var frozen := false; var hidden = null; var area := ""; var zone := ""; var speed := 0.0; var bobt := 0.0; var stepd := 0.0; var eye := 1.62
 var rig := Node3D.new(); var flies := []; var lampr := 8.0; var flicker := 0.0; var look_at_t = null; var quiet := 0.0; var smooth := Vector2.ZERO
@@ -56,6 +57,7 @@ func _step(run: bool) -> void:
 		if randf() < .25: G.hud.caption("cap_jingle", null)
 	elif G.rule() == "silence" and World.br(area) and not crouch:
 		Sfx.p2("jingle%d" % (randi()%3), -8, .7); G.main.noise(position, 1.0, "run"); G.hud.caption("cap_jingle", null)
+	elif G.night >= 4 and not crouch and G.widow.dist() < STEP_HEAR: G.main.noise(position, .6, "walk")
 func _lamp(d: float) -> void:
 	var wd: float = G.widow.dist() if G.widow.active else 60.0; var t := Time.get_ticks_msec()*.001
 	var near := clampf((wd - 6) / 22.0, 0, 1); near = minf(near, 1.0 - G.director.dim)
