@@ -5,6 +5,8 @@ var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedCol
 var hv := PackedVector3Array(); var hn := PackedVector3Array()
 var xf := Transform3D.IDENTITY
 var outline := true
+var ground := NAN   ## altura del suelo: lo que nace de él se oscurece al llegar abajo
+var shade := true
 static var ink: ShaderMaterial
 static var line: ShaderMaterial
 
@@ -21,8 +23,13 @@ func tri(a: Vector3, b: Vector3, d: Vector3, out: Vector3, col: Color, kind := 0
 		var t := b; b = d; d = t; nn = -nn
 	a = xf * a; b = xf * b; d = xf * d; nn = (xf.basis * nn).normalized()
 	v.append(a); v.append(b); v.append(d)
-	for i in 3: n.append(nn); c.append(col); u.append(Vector2(kind, 0))
+	var ao := shade and not is_nan(ground) and (kind == 0.0 or kind == 4.0)
+	for p in [a, b, d]:
+		n.append(nn); u.append(Vector2(kind, 0)); var f := 1.0
+		if ao and p.y > ground - .3: f = lerpf(.5, 1.0, smoothstep(0.0, AO, p.y - ground))
+		c.append(Color(col.r*f, col.g*f, col.b*f))
 
+const AO := 1.1     ## hasta dónde sube la sombra de contacto
 func quad(a: Vector3, b: Vector3, d: Vector3, e: Vector3, out: Vector3, col: Color, kind := 0.0) -> void:
 	tri(a, b, d, out, col, kind); tri(a, d, e, out, col, kind)
 
@@ -39,7 +46,18 @@ func box(ctr: Vector3, size: Vector3, col: Color, kind := 0.0, rot := Vector3.ZE
 			for z in [-1, 1]:
 				var k := taper if y > 0 else 1.0
 				p.append(ctr + b * Vector3(x * h.x * k, y * h.y, z * h.z * k)); d.append(b * Vector3(x, y, z).normalized())
-	for f in BF: quad(p[f[0]], p[f[1]], p[f[2]], p[f[3]], b * (f[4] as Vector3), col, kind)
+	# Cajas altas pegadas al suelo: un corte a la altura AO para que la sombra no se estire hasta arriba.
+	var lo: float = INF; var hi: float = -INF
+	if not is_nan(ground): for q in p: var y: float = (xf * (q as Vector3)).y; lo = minf(lo, y); hi = maxf(hi, y)
+	shade = hi - ground > .12; var cut := lo < ground + .2 and hi > ground + AO * 1.6 and absf(rot.x) + absf(rot.z) < .2 and xf.basis.y.y > .97
+	for f in BF:
+		var o: Vector3 = b * (f[4] as Vector3)
+		if cut and absf((f[4] as Vector3).y) < .5:
+			var e: Array = f.slice(0, 4); var dn: Array = e.filter(func(i): return not (i & 2)); var k := clampf((ground + AO - lo) / (hi - lo), 0, 1)
+			var p0: Vector3 = p[dn[0]]; var p1: Vector3 = p[dn[1]]; var t0: Vector3 = p[dn[0] | 2]; var t1: Vector3 = p[dn[1] | 2]; var m0 := p0.lerp(t0, k); var m1 := p1.lerp(t1, k)
+			quad(p0, p1, m1, m0, o, col, kind); quad(m0, m1, t1, t0, o, col, kind)
+		else: quad(p[f[0]], p[f[1]], p[f[2]], p[f[3]], o, col, kind)
+	shade = true
 	if outline and kind < 0.5 or outline and kind == 4.0:
 		var idx := []
 		for f in BF:
@@ -48,6 +66,17 @@ func box(ctr: Vector3, size: Vector3, col: Color, kind := 0.0, rot := Vector3.ZE
 			if (r - a).cross(q - a).dot(o) >= 0: idx.append_array([f[0], f[1], f[2], f[0], f[2], f[3]])
 			else: idx.append_array([f[0], f[2], f[1], f[0], f[3], f[2]])
 		_hull(p, d, idx)
+
+## Falda opaca en el suelo alrededor de una planta (puntos interiores y exteriores): de oscuro al color del propio suelo.
+func skirt(inn: Array, out: Array, col: Color, kind := 0.0) -> void:
+	var dk := Color(col.r*.4, col.g*.4, col.b*.4)
+	for i in inn.size():
+		var j := (i + 1) % inn.size(); var a: Vector3 = inn[i]; var b: Vector3 = inn[j]; var d: Vector3 = out[j]; var e: Vector3 = out[i]
+		var ts := [[a, b, d, dk, dk, col], [a, d, e, dk, col, col]]
+		if i > 0 and j > 0: ts.append([inn[0], a, b, dk, dk, dk])   # relleno: el objeto puede ser más estrecho que su obstáculo
+		for t in ts:
+			var up: bool = ((t[2] - t[0]) as Vector3).cross(t[1] - t[0]).y >= 0
+			for q in ([0, 1, 2] if up else [0, 2, 1]): v.append(t[q]); n.append(Vector3.UP); c.append(t[q + 3]); u.append(Vector2(kind, 0))
 
 func beam(a: Vector3, b: Vector3, w: float, col: Color, kind := 0.0, h := -1.0) -> void:
 	var d := b - a; var l := d.length()

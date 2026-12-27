@@ -5,7 +5,7 @@ var state := LISTEN; var active := false; var mode := 0
 var noise_pos = null; var noise_age := 0.0; var gliding := false; var body: WidowBody; var see := 0.0; var lost := 0.0; var saw_hide := false
 var cause := "d_near"; var bridge_use := {}; var last_bridge := ""; var zdeaths := {}; var skip := false; var breath: AudioStreamPlayer3D; var pth := PackedVector3Array(); var repath := 0.0; var pulse := 0.0; var mercy := 0; var wind := 0.0; var grace := 0.0
 func _ready() -> void:
-	body = WidowBody.new(); add_child(body); breath = AudioStreamPlayer3D.new(); breath.stream = Sfx.st["breath"]; breath.bus = "Fx"; breath.unit_size = 5; breath.max_distance = 34; breath.panning_strength = 1.6; breath.position.y = 2.2; add_child(breath); visible = false
+	body = WidowBody.new(); add_child(body); World.blob(self, 1.9); breath = AudioStreamPlayer3D.new(); breath.stream = Sfx.st["breath"]; breath.bus = "Fx"; breath.unit_size = 5; breath.max_distance = 34; breath.panning_strength = 1.6; breath.position.y = 2.2; add_child(breath); visible = false
 func dist() -> float: return global_position.distance_to(G.player.position)
 func start_night() -> void:
 	mode = G.NIGHTS[G.night].widow; active = mode > 0; visible = active; state = LISTEN; noise_pos = null; see = 0; bridge_use.clear(); saw_hide = false; grace = 6

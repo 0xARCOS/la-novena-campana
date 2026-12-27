@@ -35,14 +35,54 @@ func busy(z: String, deg: float, m: float) -> bool:
 func build() -> void:
 	rng.seed = 909
 	for z in ["hub","garden","market","library","barrio","p1","p2","under"]:
-		var k := Kit.new(); _island(k, z)
+		var k := Kit.new(); _island(k, z); var from := blocks.size(); var slabs := k.v.size(); k.ground = Z[z].y
 		if has_method("_" + z): call("_" + z, k)
+		k.ground = NAN; _contact(k, z, from, slabs)
 		k.node(self, z)
 	for i in BRIDGES.size(): _bridge(i)
 	_bells(); _far(); _graph(); _actors()
 
+func _top(z: String) -> Color: return {"garden":GRASS,"hub":Color(.33,.42,.36),"library":Color(.36,.36,.42),"barrio":Color(.38,.36,.37),"market":Color(.43,.38,.33)}.get(z, STONE)
+## Sombras de contacto: cada obstáculo oscurece el suelo a su alrededor, sin transparencias ni luces.
+func _contact(k: Kit, z: String, from: int, slabs: int) -> void:
+	var c: Vector3 = Z[z]; var lim: float = RAD[z] - .45; var list := blocks.slice(from); var top := _top(z)
+	if z == "hub":
+		list = list.filter(func(b): return absf(b.c.x) > 4.1 or b.c.y > .1 or b.c.y < -7.3)
+		for b in blocks.slice(from): if not b in list and b.has("h") and minf(b.h.x, b.h.y) > .15: _skirt(k, b, c, lim, .056, WOOD, 4, .45)
+		list.append({"c":Vector2(0,-3.7),"h":Vector2(4,3.5),"ang":0.0})
+	var i := 0
+	for b in list: _skirt(k, b, c, lim, .005 + .0006 * (i % 12), top, 0, .95); i += 1
+	# las losas sueltas quedan por encima de la falda: se oscurecen igual, vértice a vértice
+	for j in slabs:
+		var p := k.v[j]
+		if p.y < c.y + .01 or p.y > c.y + .05: continue
+		var f := 1.0; var q := Vector2(p.x, p.z)
+		for b in list:
+			var d: float
+			if b.has("r"): d = q.distance_to(b.c) - b.r
+			else:
+				var l := Basis(Vector3.UP, -b.ang) * Vector3(q.x-b.c.x, 0, q.y-b.c.y); d = Vector2(maxf(absf(l.x)-b.h.x,0), maxf(absf(l.z)-b.h.y,0)).length()
+			if d < .95: f = minf(f, lerpf(.4, 1.0, clampf(d/.95, 0, 1)))
+		if f < 1.0: var cc := k.c[j]; k.c[j] = Color(cc.r*f, cc.g*f, cc.b*f)
+func _skirt(k: Kit, b: Dictionary, c: Vector3, lim: float, y: float, col: Color, kind: float, w: float) -> void:
+	var inn := []; var out := []; var o := Vector3(b.c.x, c.y + y, b.c.y)
+	if b.has("r"):
+		for s in 10: var q := Vector3(cos(TAU*s/10), 0, sin(TAU*s/10)); inn.append(o + q*b.r*.6); out.append(o + q*(b.r + w*.8))
+	else:
+		var bs := Basis(Vector3.UP, b.ang)
+		for s in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]: inn.append(o + bs*Vector3(s.x*(b.h.x-.12),0,s.y*(b.h.y-.12))); out.append(o + bs*Vector3(s.x*(b.h.x+w),0,s.y*(b.h.y+w)))
+	for a in [inn, out]:
+		for s in a.size():
+			var r := Vector2(a[s].x-c.x, a[s].z-c.z)
+			if r.length() > lim: r = r.normalized()*lim; a[s] = Vector3(c.x+r.x, a[s].y, c.z+r.y)
+	k.skirt(inn, out, col, kind)
+## Mancha redonda bajo quien se mueve.
+static func blob(parent: Node3D, r: float) -> ShaderMaterial:
+	var pm := PlaneMesh.new(); pm.size = Vector2(r*2, r*2); var m := ShaderMaterial.new(); m.shader = load("res://shaders/blob.gdshader"); pm.material = m
+	var n := MeshInstance3D.new(); n.mesh = pm; n.position.y = .05; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(n); return m
+
 func _island(k: Kit, z: String) -> void:
-	var c: Vector3 = Z[z]; var r: float = RAD[z]; var top: Color = {"garden":GRASS,"hub":Color(.33,.42,.36),"library":Color(.36,.36,.42),"barrio":Color(.38,.36,.37),"market":Color(.43,.38,.33)}.get(z, STONE)
+	var c: Vector3 = Z[z]; var r: float = RAD[z]; var top := _top(z)
 	areas.append({"t":"d","c":c,"r":r - .55,"id":z,"on":true})
 	var dep := 8.5 if z == "hub" else r * 1.15
 	k.outline = false

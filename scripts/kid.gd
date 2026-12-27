@@ -1,11 +1,11 @@
 class_name Kid extends Node3D
 ## Niño de Sal: aparece en los puentes y cuenta. Si llega a diez, corre.
-var mat := ShaderMaterial.new(); var fade := 0.0; var want := 0.0; var cnt := 0; var talk := 0.0
+var mat := ShaderMaterial.new(); var spot: ShaderMaterial; var fade := 0.0; var want := 0.0; var cnt := 0; var talk := 0.0
 func _ready() -> void:
 	var k := Kit.new(); k.outline = false; var c := Color.WHITE
 	k.lathe(Vector3.ZERO, [Vector2(.2,.28),Vector2(.17,.6),Vector2(.1,.85),Vector2(.05,.9)], 9, c); k.ball(Vector3(0,1.03,0), .15, 9, c)
 	for s in [-.08,.08]: k.beam(Vector3(s,0,0), Vector3(s,.32,0), .06, c); k.beam(Vector3(s*2,.8,0), Vector3(s*2.6,.45,.06), .045, c); k.ball(Vector3(s*.65,1.05,.135), .022, 5, c, 1)
-	mat.shader = load("res://shaders/salt.gdshader"); var m := k.node(self); m.set_surface_override_material(0, mat); visible = false
+	mat.shader = load("res://shaders/salt.gdshader"); var m := k.node(self); m.set_surface_override_material(0, mat); spot = World.blob(self, .5); visible = false
 func voice() -> String: return "m" if G.night >= 8 else "n"
 func say(n: int) -> void:
 	cnt = n; Sfx.p3("%s_%s_%d" % [voice(), G.cfg.lang, n], global_position + Vector3.UP, 5, 1.0); G.hud.caption("cap_kid", global_position, str(n)); talk = 3
@@ -29,6 +29,6 @@ func shout_ten() -> void:
 	say(10)
 func stop() -> void: want = 0
 func _process(d: float) -> void:
-	fade = move_toward(fade, want, d*.8); visible = fade > .02; mat.set_shader_parameter("fade", fade); if not visible: return
+	fade = move_toward(fade, want, d*.8); visible = fade > .02; mat.set_shader_parameter("fade", fade); spot.set_shader_parameter("fade", fade*.85); if not visible: return
 	var v: Vector3 = G.player.position - global_position; rotation.y = atan2(v.x, v.z); talk -= d
 	if v.length() < 3 or talk < -16: want = 0

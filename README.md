@@ -20,6 +20,7 @@ Terror móvil en primera persona. Godot 4.5.1, renderer Mobile, offline, ES/EN.
 | `scripts/tx.gd` | Todos los textos en español e inglés |
 | `tools/synth.py` | Regenera todos los sonidos |
 | `tools/bake_widow.gd` | Extrae esqueleto y animaciones del paquete original a `assets/anim` |
+| `tools/noise.py` | Genera `assets/img/noise.png`, el ruido que leen todos los shaders |
 | `shaders/` | Tinta, contorno, cielo, mar de nubes, sal y postproceso |
 
 ## Pruebas automáticas
